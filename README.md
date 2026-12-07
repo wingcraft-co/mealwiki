@@ -83,10 +83,10 @@ curl -s http://127.0.0.1:9004/api/health
 ### CI/CD (main 머지 → 5분 안에 자동 배포)
 - 워크플로: [`.github/workflows/ci.yml`](.github/workflows/ci.yml)
   - PR과 `main` 푸시 때 `ubuntu-latest`에서 프론트엔드 빌드(`tsc -b && vite build`)와 Rust `cargo test`로 검증합니다.
-  - `main` 푸시에서 테스트를 통과하면 Docker 이미지를 `ghcr.io/casewingit/mealwiki:sha-<커밋>`과 `:main`으로 GHCR에 올립니다.
+  - `main` 푸시에서 테스트를 통과하면 Docker 이미지를 `ghcr.io/wingcraft-co/mealwiki:sha-<커밋>`과 `:main`으로 GHCR에 올립니다.
 - 홈서버의 `home-deployer`가 5분마다 확인해, 새 이미지가 있으면 받아서 교체합니다. 서버에서는 빌드하지 않습니다.
   - 결과는 이 저장소 이슈(`deploy:success` / `deploy:failed`)로 남습니다.
-  - 배포기 설명: [casewingit/linux-server-setting `deployer/`](https://github.com/casewingit/linux-server-setting/tree/main/deployer)
+  - 배포기 설명: [wingcraft-co/linux-server-setting `deployer/`](https://github.com/wingcraft-co/linux-server-setting/tree/main/deployer)
 - 비상시 수동 배포는 [docs/SETUP-AND-DEPLOY.md](docs/SETUP-AND-DEPLOY.md) 2장을 따릅니다.
 
 ---
@@ -158,4 +158,4 @@ python3 scripts/coupang_deeplinks.py --import-csv data/coupang-links.csv
 ## 7. 상세 Setup / 배포 / 운영 가이드
 
 - 로컬 실행, 수동 배포, `.env` 키 관리, Google Drive 암호화 백업 및 복구, 장애 대응 명령어는 [`docs/SETUP-AND-DEPLOY.md`](docs/SETUP-AND-DEPLOY.md)에 정리되어 있습니다.
-- 신규 서비스 런칭, `home-deployer` 합류, GA4/Clarity, 검색 등록, Cloudflare AI 봇 설정 공통 체크리스트는 [casewingit/linux-server-setting `docs/09-launch-seo-analytics-and-ops-playbook.md`](https://github.com/casewingit/linux-server-setting/blob/main/docs/09-launch-seo-analytics-and-ops-playbook.md)를 참고합니다.
+- 신규 서비스 런칭, `home-deployer` 합류, GA4/Clarity, 검색 등록, Cloudflare AI 봇 설정 공통 체크리스트는 [wingcraft-co/linux-server-setting `docs/09-launch-seo-analytics-and-ops-playbook.md`](https://github.com/wingcraft-co/linux-server-setting/blob/main/docs/09-launch-seo-analytics-and-ops-playbook.md)를 참고합니다.

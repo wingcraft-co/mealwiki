@@ -44,7 +44,7 @@ cd ../backend && cargo test --locked
 
 ## 2. 홈서버 배포
 
-평소에는 자동 배포입니다. `main`에 머지하면 CI가 GHCR에 이미지를 올리고, 홈서버의 `home-deployer`가 5분 안에 받아서 교체합니다. 설명은 [linux-server-setting `deployer/`](https://github.com/casewingit/linux-server-setting/tree/main/deployer)에 있습니다. 아래 수동 절차는 자동 배포가 멈췄을 때 쓰는 비상용입니다.
+평소에는 자동 배포입니다. `main`에 머지하면 CI가 GHCR에 이미지를 올리고, 홈서버의 `home-deployer`가 5분 안에 받아서 교체합니다. 설명은 [linux-server-setting `deployer/`](https://github.com/wingcraft-co/linux-server-setting/tree/main/deployer)에 있습니다. 아래 수동 절차는 자동 배포가 멈췄을 때 쓰는 비상용입니다.
 
 > 수동 배포 전에 자동 배포를 멈춥니다: `sudo systemctl stop home-deployer@hyojin.timer`. 끝나면 다시 켭니다: `sudo systemctl start home-deployer@hyojin.timer`.
 
@@ -101,7 +101,7 @@ curl -fsS https://mealwiki.wingcraft.co/api/health
   - `frontend`: `npm ci && npm run build` (`tsc -b && vite build`)
   - `backend`: `cargo test --locked`
 - **`publish`** (`main` 푸시에서 `verify` 통과 후)
-  - `ghcr.io/casewingit/mealwiki:sha-<커밋>`, `:main` 이미지를 빌드해 올립니다. 인증은 기본 `GITHUB_TOKEN`이라 추가 비밀값이 없습니다.
+  - `ghcr.io/wingcraft-co/mealwiki:sha-<커밋>`, `:main` 이미지를 빌드해 올립니다. 인증은 기본 `GITHUB_TOKEN`이라 추가 비밀값이 없습니다.
   - 패키지 버전은 최근 10개만 남깁니다.
 - **홈서버 반영:** `home-deployer`가 맡습니다. 백업 → 동기화 → 이미지 교체 → 헬스체크 순서로 진행하고, 실패하면 이전 버전으로 되돌립니다. 결과는 이 저장소 이슈로 남습니다.
 

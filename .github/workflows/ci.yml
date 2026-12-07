@@ -10,7 +10,7 @@ on:
   workflow_dispatch:
 
 # Build and test on every PR/push. On main, publish the image to GHCR; the home server's
-# home-deployer (casewingit/linux-server-setting/deployer) pulls it within 5 minutes.
+# home-deployer (wingcraft-co/linux-server-setting/deployer) pulls it within 5 minutes.
 concurrency:
   group: mealwiki-ci-${{ github.ref }}
   cancel-in-progress: true
@@ -87,8 +87,8 @@ jobs:
           push: true
           provenance: false
           tags: |
-            ghcr.io/casewingit/mealwiki:sha-${{ github.sha }}
-            ghcr.io/casewingit/mealwiki:main
+            ghcr.io/wingcraft-co/mealwiki:sha-${{ github.sha }}
+            ghcr.io/wingcraft-co/mealwiki:main
           labels: org.opencontainers.image.source=https://github.com/${{ github.repository }}
           cache-from: type=gha
           cache-to: type=gha,mode=max

@@ -9,7 +9,7 @@ set -euo pipefail
 
 export PATH="/opt/homebrew/bin:/Users/case/.cargo/bin:/usr/local/bin:/usr/bin:/bin"
 
-REPO_SLUG="casewingit/mealwiki"
+REPO_SLUG="wingcraft-co/mealwiki"
 REPO_DIR="${MEALWIKI_REPO_DIR:-/Users/case/Documents/my-project/home-server/mealwiki}"
 CHROME_BIN="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
 CHROME_PROFILE="${MEALWIKI_CHROME_PROFILE:-$HOME/.mealwiki-coupang-chrome}"
