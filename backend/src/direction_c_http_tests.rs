@@ -64,7 +64,31 @@ async fn option_c_documents_and_catalog() {
             .split_once("</script>")
             .unwrap()
             .0;
-        assert!(serde_json::from_str::<Value>(ld).unwrap()["@graph"].is_array());
+        let graph = serde_json::from_str::<Value>(ld).unwrap()["@graph"]
+            .as_array()
+            .unwrap()
+            .clone();
+        if url.starts_with("/twins/") || url.starts_with("/factories/") || url.starts_with("/bulk/") {
+            assert!(
+                graph.iter().any(|n| n["@type"] == "BreadcrumbList"),
+                "{url} missing BreadcrumbList"
+            );
+            assert!(
+                graph.iter().any(|n| n["@type"] == "FAQPage"),
+                "{url} missing FAQPage"
+            );
+            assert!(html.contains("자주 묻는 질문"), "{url} missing FAQ section");
+        }
+        if url == "/twins/gomgom-roast-ham" {
+            assert!(html.contains("제조사 및 원재료 비교"));
+            assert!(html.contains("같은 공장 대체품"));
+        }
+        if url == "/factories/maniker" {
+            assert!(html.contains("OEM 제조 자체상품"));
+        }
+        if url == "/bulk/momstouch-cajun-fries" {
+            assert!(html.contains("업소용 원재료 및 단가 비교"));
+        }
     }
     let api = async |path| {
         let (status, body) = read_page(&app, path).await;
