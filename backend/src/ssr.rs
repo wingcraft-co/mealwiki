@@ -172,14 +172,28 @@ pub async fn page(State(state): State<Arc<AppState>>, OriginalUri(uri): Original
                     let slots = crate::direction_c::slots().await;
                     let prices = home::card_prices(&state.pool, &slots).await;
                     crate::direction_c::apply_commerce(&mut v, "twins", &slots, &prices);
-                    Some(detail::build("twins", &v, &prices, &slots))
+                    Some(detail::build(
+                        "twins",
+                        &v,
+                        &prices,
+                        &slots,
+                        &state.cfg.public_base_url,
+                    ))
                 }
                 None => None,
             },
             Some((kind @ ("factories" | "coupang" | "bulk"), id)) => DATA
                 .detail(kind, id, &state.pool)
                 .await
-                .map(|v| detail::build(kind, &v, &Default::default(), &V::Null)),
+                .map(|v| {
+                    detail::build(
+                        kind,
+                        &v,
+                        &Default::default(),
+                        &V::Null,
+                        &state.cfg.public_base_url,
+                    )
+                }),
             Some((kind @ ("cost" | "factory"), id)) => {
                 let dest = if kind == "cost" {
                     find(&DATA.bulk_items, "slug", id).map(|v| path_for("bulk", v))

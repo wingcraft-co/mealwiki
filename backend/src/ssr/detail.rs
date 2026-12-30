@@ -569,7 +569,104 @@ fn bulk(v: &V) -> String {
     );
     b
 }
-pub(super) fn build(kind: &str, v: &V, prices: &crate::db::Prices, slots: &V) -> Page {
+fn seo_title(kind: &str, v: &V) -> String {
+    match kind {
+        "twins" => format!(
+            "{} 제조사 및 원재료 비교 ({} 같은 공장 대체품)",
+            text(v, "pb_name"),
+            text(v, "nb_name")
+        ),
+        "factories" => format!(
+            "{} OEM 제조 자체상품 {}종 목록",
+            text(v, "display_factory"),
+            v["total_pb"]
+        ),
+        "bulk" => format!("{} 업소용 원재료 및 단가 비교", text(v, "title")),
+        _ => format!("{} 제조사 및 대기업 OEM 비율", text(v, "title")),
+    }
+}
+fn seo_desc(kind: &str, v: &V) -> String {
+    match kind {
+        "twins" => text(v, "verdict").into(),
+        "bulk" => text(v, "pack_headline").into(),
+        "factories" => format!(
+            "{}에서 제조하는 마트 자체상품 {}종, 쿠팡 상품 {}종과 식약처 신고 원재료 대조 결과입니다.",
+            text(v, "display_factory"),
+            v["total_pb"],
+            v["coupang_pb"]
+        ),
+        _ => text(v, "short_sub").into(),
+    }
+}
+fn faqs(kind: &str, v: &V) -> Vec<(String, String)> {
+    match kind {
+        "twins" => {
+            let grade = IngredientMatch::from_pct(v["match_pct"].as_f64().unwrap_or_default());
+            vec![
+                (
+                    format!("{} 제조사는 어디인가요?", text(v, "pb_name")),
+                    format!(
+                        "식약처 품목보고번호 {} 기준으로 {}에서 제조하며, {}의 제조원과 같습니다.",
+                        text(v, "pb_report_no"),
+                        text(v, "manufacturer"),
+                        text(v, "nb_name")
+                    ),
+                ),
+                (
+                    format!("{} 원재료는 {} 제품과 같나요?", text(v, "pb_name"), text(v, "nb_name")),
+                    format!(
+                        "{} ({}) 결과입니다. 같은 제조사여도 배합 비율과 중량은 다를 수 있습니다.",
+                        grade.label(),
+                        grade.summary(v)
+                    ),
+                ),
+            ]
+        }
+        "factories" => vec![
+            (
+                format!("{}에서 만드는 자체상품은 몇 종인가요?", text(v, "display_factory")),
+                format!(
+                    "식약처 등록 기준으로 마트 자체상품 {}종(쿠팡 상품 {}종)이 확인되며, 그중 {}건의 원재료 1:1 비교를 제공합니다.",
+                    v["total_pb"], v["coupang_pb"], v["twin_count"]
+                ),
+            ),
+            (
+                format!("{} 제조 자체상품은 브랜드 제품과 맛이 같나요?", text(v, "display_factory")),
+                "같은 공장에서 제조하더라도 원재료 배합 비율과 중량은 브랜드별로 다를 수 있으므로 각 상품의 신고 원재료 대조표를 함께 확인하세요.".into(),
+            ),
+        ],
+        "bulk" => {
+            let tip = if !text(v, "myth_bust").is_empty() {
+                text(v, "myth_bust")
+            } else {
+                text(v, "practical_tip")
+            };
+            vec![
+                (
+                    format!("{} 업소용 제품은 어디서 제조하나요?", text(v, "title")),
+                    format!(
+                        "식약처 등록 기준으로 {} ({}) 제품이 확인됩니다. {}",
+                        text(v, "mfds_product_name"),
+                        text(v, "mfds_manufacturer"),
+                        text(v, "pack_headline")
+                    ),
+                ),
+                (
+                    format!("{} 업소용 구매 전 확인할 점은 무엇인가요?", text(v, "title")),
+                    tip.into(),
+                ),
+            ]
+        }
+        _ => Vec::new(),
+    }
+}
+pub(super) fn build(
+    kind: &str,
+    v: &V,
+    prices: &crate::db::Prices,
+    slots: &V,
+    base: &str,
+) -> Page {
     let (label, href) = match kind {
         "twins" => ("원재료 대조", "/twins"),
         "factories" => ("제조사별 자체상품", "/factories"),
@@ -590,6 +687,20 @@ pub(super) fn build(kind: &str, v: &V, prices: &crate::db::Prices, slots: &V) ->
         "bulk" => bulk(v),
         _ => hub(kind, v),
     };
+    let faq_list = faqs(kind, v);
+    if !faq_list.is_empty() {
+        let items = faq_list
+            .iter()
+            .map(|(q, a)| {
+                format!(
+                    r#"<details class="mw-drawer"><summary>{}</summary><div class="mw-drawer-body"><p>{}</p></div></details>"#,
+                    esc(q),
+                    esc(a)
+                )
+            })
+            .collect::<String>();
+        b += &section("자주 묻는 질문", items);
+    }
     if !array(&v["related"]).is_empty() {
         b += &section(
             &format!("함께 볼 {label}"),
@@ -600,17 +711,35 @@ pub(super) fn build(kind: &str, v: &V, prices: &crate::db::Prices, slots: &V) ->
             },
         );
     }
-    page_of(
-        &name,
-        text(
-            v,
-            match kind {
-                "twins" => "verdict",
-                "bulk" => "pack_headline",
-                "factories" => "display_factory",
-                _ => "short_sub",
-            },
-        ),
-        b,
-    )
+    let page_title = seo_title(kind, v);
+    let page_desc = seo_desc(kind, v);
+    let mut page = page_of(&page_title, &page_desc, b);
+    let leaf_name = match kind {
+        "twins" => text(v, "pb_name"),
+        "factories" => text(v, "display_factory"),
+        _ => text(v, "title"),
+    };
+    let mut crumbs = vec![json!({"@type":"ListItem","position":1,"name":"홈","item":format!("{base}/")})];
+    if href != "/" {
+        crumbs.push(json!({"@type":"ListItem","position":2,"name":label,"item":format!("{base}{href}")}));
+    }
+    let pos = crumbs.len() + 1;
+    crumbs.push(json!({"@type":"ListItem","position":pos,"name":leaf_name,"item":format!("{base}{}", path_for(kind, v))}));
+    page.graph
+        .push(json!({"@type":"BreadcrumbList","itemListElement":crumbs}));
+    if !faq_list.is_empty() {
+        let entities: Vec<_> = faq_list
+            .iter()
+            .map(|(q, a)| {
+                json!({
+                    "@type": "Question",
+                    "name": q,
+                    "acceptedAnswer": {"@type": "Answer", "text": a}
+                })
+            })
+            .collect();
+        page.graph
+            .push(json!({"@type":"FAQPage","mainEntity":entities}));
+    }
+    page
 }
