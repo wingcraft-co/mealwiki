@@ -35,6 +35,12 @@ async fn option_c_documents_and_catalog() {
         ("/twins/gomgom-namdo-tteokgalbi", "원재료"),
         ("/factories", "제조사 39곳"),
         ("/factories/maniker", "비교 브랜드 및 원재료 대조"),
+        ("/brands", "브랜드 11곳"),
+        ("/brands/nobrand", "이마트 노브랜드"),
+        ("/brands/kirkland", "코스트코 커클랜드"),
+        ("/categories", "장보기 카테고리 6종"),
+        ("/categories/meat", "원재료 대조 목록"),
+        ("/bulk", "업소용 대용량 목록"),
         ("/coupang/meat", "mw-share-list"),
         ("/bulk/momstouch-cajun-fries", "15110214"),
         ("/methodology", "Jaccard"),
@@ -68,7 +74,13 @@ async fn option_c_documents_and_catalog() {
             .as_array()
             .unwrap()
             .clone();
-        if url.starts_with("/twins/") || url.starts_with("/factories/") || url.starts_with("/bulk/") {
+        if url.starts_with("/twins/")
+            || url.starts_with("/factories/")
+            || url.starts_with("/brands/")
+            || url.starts_with("/categories/")
+            || url.starts_with("/bulk/")
+            || url == "/bulk"
+        {
             assert!(
                 graph.iter().any(|n| n["@type"] == "BreadcrumbList"),
                 "{url} missing BreadcrumbList"
@@ -118,7 +130,7 @@ async fn option_c_documents_and_catalog() {
                 .unwrap()
         })
         .collect();
-    assert_eq!(urls.len(), 148);
+    assert_eq!(urls.len(), 168);
     for url in urls {
         let (status, html) = read_page(&app, url).await;
         assert_eq!(status, StatusCode::OK, "{url}");

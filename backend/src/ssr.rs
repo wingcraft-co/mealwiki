@@ -2,6 +2,7 @@
 mod detail;
 mod flags;
 mod home;
+mod hubs;
 mod policies;
 mod recipes;
 use super::{escape_html as esc, AppState};
@@ -126,9 +127,9 @@ fn document(p: Page, path: &str, base: &str, template: &str) -> String {
     let nav = [
         ("/", "홈"),
         ("/twins", "원재료 대조"),
-        ("/#coupang", "쿠팡 자체상품"),
+        ("/brands", "브랜드별 OEM"),
         ("/factories", "제조사별 목록"),
-        ("/methodology", "데이터 기준"),
+        ("/categories", "품목별 비교"),
     ]
     .iter()
     .map(|(href, t)| {
@@ -143,7 +144,7 @@ fn document(p: Page, path: &str, base: &str, template: &str) -> String {
     })
     .collect::<String>();
     let body = format!(
-        r#"<div id="root"><div class="dc-page"><header class="mw-header"><div class="mw-wrap mw-header-bar"><a class="mw-brand-mark" href="/"><span class="mw-brand-icon">M</span>밀위키 <span class="mw-brand-tag">같은 공장, 다른 브랜드</span></a><nav class="mw-nav" aria-label="주 메뉴">{nav}</nav></div></header><main class="mw-wrap" tabindex="-1">{}</main><footer class="mw-footer"><div class="mw-wrap mw-footer-inner"><strong>밀위키 / MealWiki</strong><nav class="mw-footer-links"><a href="/calculator">기존 계산기</a><a href="/about">소개</a><a href="/methodology">데이터 기준</a><a href="/privacy">개인정보처리방침</a><a href="/terms">이용약관</a></nav></div></footer></div></div>"#,
+        r#"<div id="root"><div class="dc-page"><header class="mw-header"><div class="mw-wrap mw-header-bar"><a class="mw-brand-mark" href="/"><span class="mw-brand-icon">M</span>밀위키 <span class="mw-brand-tag">같은 공장, 다른 브랜드</span></a><nav class="mw-nav" aria-label="주 메뉴">{nav}</nav></div></header><main class="mw-wrap" tabindex="-1">{}</main><footer class="mw-footer"><div class="mw-wrap mw-footer-inner"><strong>밀위키 / MealWiki</strong><nav class="mw-footer-links"><a href="/brands">브랜드별 OEM</a><a href="/categories">품목별 비교</a><a href="/bulk">업소용 대용량</a><a href="/calculator">기존 계산기</a><a href="/about">소개</a><a href="/methodology">데이터 기준</a><a href="/privacy">개인정보처리방침</a><a href="/terms">이용약관</a></nav></div></footer></div></div>"#,
         p.body
     );
     template
@@ -161,8 +162,17 @@ pub async fn page(State(state): State<Arc<AppState>>, OriginalUri(uri): Original
             Some(home::listing(path, &f, &state.pool).await)
         }
         "/recipes" => Some(recipes::listing()),
+        "/brands" => Some(hubs::brands_listing(&state.cfg.public_base_url)),
+        "/categories" => Some(hubs::categories_listing(&state.cfg.public_base_url)),
+        "/bulk" => Some(hubs::bulk_listing(&state.cfg.public_base_url)),
         "/about" | "/methodology" | "/privacy" | "/terms" => policies::policy(path),
         _ => match path.trim_start_matches('/').split_once('/') {
+            Some(("brands", slug)) => hubs::brand_detail(slug, &state.cfg.public_base_url),
+            Some(("categories", slug)) => {
+                let slots = crate::direction_c::slots().await;
+                let prices = home::card_prices(&state.pool, &slots).await;
+                hubs::category_detail(slug, &prices, &state.cfg.public_base_url)
+            }
             Some(("recipes", slug)) => {
                 let slots = crate::direction_c::slots().await;
                 recipes::detail(slug, &slots)
@@ -242,6 +252,7 @@ pub async fn sitemap(State(s): State<Arc<AppState>>) -> impl IntoResponse {
         "/terms".into(),
     ];
     paths.extend(["/twins".into(), "/factories".into()]);
+    paths.extend(hubs::sitemap_paths());
     for (kind, rows) in collections() {
         paths.extend(rows.iter().map(|v| path_for(kind, v)));
     }
@@ -267,6 +278,7 @@ pub async fn llms(State(s): State<Arc<AppState>>) -> impl IntoResponse {
             out += &format!("- [{}]({b}{})\n", title(kind, v), path_for(kind, v));
         }
     }
+    out += &hubs::llms_section(b);
     out += &format!("\n## 장보기 모음\n- [레시피 전체 보기]({b}/recipes)\n");
     for recipe in recipes::all() {
         out += &format!("- [{}]({b}{})\n", recipe.title, recipe.path());
