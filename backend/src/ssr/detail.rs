@@ -691,15 +691,20 @@ pub(super) fn build(
     if !faq_list.is_empty() {
         let items = faq_list
             .iter()
-            .map(|(q, a)| {
+            .enumerate()
+            .map(|(i, (q, a))| {
+                let open = if i == 0 { " open" } else { "" };
                 format!(
-                    r#"<details class="mw-drawer"><summary>{}</summary><div class="mw-drawer-body"><p>{}</p></div></details>"#,
+                    r#"<details class="mw-drawer mw-faq"{open}><summary><span class="mw-faq-badge" aria-hidden="true">Q</span><span class="mw-faq-q">{}</span></summary><div class="mw-faq-body"><p>{}</p></div></details>"#,
                     esc(q),
                     esc(a)
                 )
             })
             .collect::<String>();
-        b += &section("자주 묻는 질문", items);
+        b += &section(
+            "자주 묻는 질문",
+            format!(r#"<div class="mw-faq-list">{items}</div>"#),
+        );
     }
     if !array(&v["related"]).is_empty() {
         b += &section(

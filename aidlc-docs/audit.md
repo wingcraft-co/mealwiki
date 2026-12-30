@@ -7,3 +7,4 @@
 | 2026-12-30 | Gate 1 | 사용자 Gate 1 승인 ("해보자") → `feat/seo-phase1-ssr-schema` 브랜치에서 Construction 진입 | #25 |
 | 2026-12-30 | Construction | Unit 01 구현 완료 및 `cargo test` 20/20 통과 (`build-and-test-report.md`) | `backend/src/ssr.rs`, `detail.rs` |
 | 2026-12-30 | Gate 2 | 사용자 Gate 2 승인 ("네") → 커밋·푸시 및 PR 생성 진행 | #25 |
+| 2026-12-30 | Express Fix | FAQ 답변 패딩·여백·Q 배지·첫 질문 기본 펼침 UX 개선 (`fix/faq-ux-polish`) | `detail.rs`, `index.css` |
