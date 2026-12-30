@@ -3,7 +3,7 @@ use home::{discovery_grid, grid, icon, kpis, product_visual};
 use std::collections::BTreeSet;
 const AD: &str =
     r#"<aside class="mw-ad-slot mw-slot-box" aria-label="광고 영역">광고 영역</aside>"#;
-fn table(headers: &[&str], rows: impl IntoIterator<Item = (String, Vec<String>)>) -> String {
+pub(super) fn table(headers: &[&str], rows: impl IntoIterator<Item = (String, Vec<String>)>) -> String {
     let head = headers
         .iter()
         .map(|h| format!("<th scope=\"col\">{h}</th>"))
@@ -670,7 +670,7 @@ pub(super) fn build(
     let (label, href) = match kind {
         "twins" => ("원재료 대조", "/twins"),
         "factories" => ("제조사별 자체상품", "/factories"),
-        "bulk" => ("업소용 대용량", "/"),
+        "bulk" => ("업소용 대용량", "/bulk"),
         _ => ("쿠팡 자체상품", "/#coupang"),
     };
     let name = title(kind, v);

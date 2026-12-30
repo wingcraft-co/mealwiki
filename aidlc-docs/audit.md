@@ -8,3 +8,4 @@
 | 2026-12-30 | Construction | Unit 01 구현 완료 및 `cargo test` 20/20 통과 (`build-and-test-report.md`) | `backend/src/ssr.rs`, `detail.rs` |
 | 2026-12-30 | Gate 2 | 사용자 Gate 2 승인 ("네") → 커밋·푸시 및 PR 생성 진행 | #25 |
 | 2026-12-30 | Express Fix | FAQ 답변 패딩·여백·Q 배지·첫 질문 기본 펼침 UX 개선 (`fix/faq-ux-polish`) | `detail.rs`, `index.css` |
+| 2026-12-31 | Phase 2 | 식약처 검증 실데이터 기반 유통사 브랜드 OEM(`/brands`, 11종)·품목별(`/categories`, 6종)·업소용(`/bulk`) 총 20개 허브 신설 (sitemap 148→168) | `ssr/hubs.rs`, #24 |
