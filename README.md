@@ -1,6 +1,6 @@
 # 밀위키 / MealWiki (`mealwiki.wingcraft.co`)
 
-**같은 공장, 다른 브랜드.** 밀위키는 소비자가 이미 알고 있는 유명 브랜드 식품과 **같은 제조사에서 만든 대체품**을 식약처 공공데이터로 직접 찾아 모아둔 장보기 큐레이션 서비스입니다. 기존 밀프랩 계산기와 요리가계부는 `/calculator`에서 그대로 이용할 수 있습니다.
+**같은 공장, 다른 브랜드.** 밀위키는 소비자가 이미 알고 있는 유명 브랜드 식품과 **같은 제조사에서 만든 대체품**을 식약처 공공데이터로 직접 찾아 모아둔 장보기 큐레이션 서비스입니다. 요리가계부는 `/ledger`에서 이용할 수 있습니다.
 
 ---
 
@@ -44,7 +44,7 @@
 
 ## 3. 보안 & 개인정보 최소보관 (Zero-PII) 설계
 
-1. **비로그인 즉시 사용**: 계산기, 밀키트 비교, 장보기 체크리스트, 로컬 요리가계부는 로그인 없이 브라우저(`localStorage`)에서 바로 동작합니다.
+1. **비로그인 즉시 사용**: 상품과 메뉴는 로그인 없이 조회할 수 있습니다. 로컬 요리가계부는 브라우저(`localStorage`)에 기록합니다.
 2. **Google OAuth 2.0 + PKCE(S256) + 개인정보 최소화 (`openid email profile`)**:
    - 표시 이름, 프로필 사진, **마스킹된 이메일(`ab***@gmail.com`)**만 계정 식별 표시용으로 저장합니다.
    - **원문 이메일, Google 고유 ID(`sub`), OAuth 액세스/리프레시 토큰, IP 주소는 DB에 일절 저장하지 않으며**, 계정 키는 서버 비밀키(`AUTH_PEPPER`)로 **HMAC-SHA256 단방향 해시**해 보호합니다.
@@ -59,23 +59,7 @@
 
 ## 4. 홈서버 배포 방법 (`127.0.0.1:9004` → `mealwiki.wingcraft.co`)
 
-```bash
-cd /srv/users/hyojin/mealwiki
-mkdir -p data
-cp .env.example .env
-
-# 필수: 64자리 랜덤 AUTH_PEPPER 생성 후 .env에 입력
-openssl rand -hex 32
-nano .env
-chmod 600 .env
-
-# 빌드 및 실행
-docker compose up -d --build
-
-# 헬스체크 확인
-docker compose ps
-curl -s http://127.0.0.1:9004/api/health
-```
+서버 설정, 배포 재시도, 헬스체크는 [운영 가이드](docs/SETUP-AND-DEPLOY.md)를 따릅니다.
 
 ### Cloudflare Tunnel 연결
 - `mealwiki.wingcraft.co` → `HTTP` → `127.0.0.1:9004`
@@ -87,7 +71,6 @@ curl -s http://127.0.0.1:9004/api/health
 - 홈서버의 `home-deployer`가 5분마다 확인해, 새 이미지가 있으면 받아서 교체합니다. 서버에서는 빌드하지 않습니다.
   - 결과는 이 저장소 이슈(`deploy:success` / `deploy:failed`)로 남습니다.
   - 배포기 설명: [wingcraft-co/linux-server-setting `deployer/`](https://github.com/wingcraft-co/linux-server-setting/tree/main/deployer)
-- 비상시 수동 배포는 [docs/SETUP-AND-DEPLOY.md](docs/SETUP-AND-DEPLOY.md) 2장을 따릅니다.
 
 ---
 
@@ -99,63 +82,43 @@ curl -s http://127.0.0.1:9004/api/health
    ```text
    https://mealwiki.wingcraft.co/api/auth/google/callback
    ```
-3. `.env`에 `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` 입력 후 `docker compose up -d`
+3. `.env`에 `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`을 입력하고 [운영 가이드의 반영 절차](docs/SETUP-AND-DEPLOY.md#env-수정-후-반영)를 따릅니다.
 
-### B. GA4 & Microsoft Clarity (트래픽 / 계산기 행동 분석)
+### B. GA4 & Microsoft Clarity (방문 및 이용 분석)
 - `.env`에 아래 두 값을 넣으면 CSP를 유지한 채 안전하게 자동 로드됩니다 (비워두면 외부 스크립트 0개 로드).
   ```env
   GA4_MEASUREMENT_ID=G-XXXXXXXXXX
   CLARITY_PROJECT_ID=abcdefghij
   ```
 - 개인 메모/닉네임 입력 영역은 `data-clarity-mask="true"`로 마스킹되어 프라이버시를 보호합니다.
-- 자동 추적 이벤트: `page_view`, `select_preset`, `calculate_plan`, `toggle_owned_ingredient`, `click_coupang_link`, `share_plan`, `ledger_add_entry`.
+- 자동 추적 이벤트는 `page_view`, `click_coupang_link`, `ledger_add_entry`를 포함합니다.
 
-### C. 카카오톡 공유 강화 (선택)
-- 기본 상태에서도 **모바일 네이티브 공유 시트 + 카톡용 장보기 요약 텍스트 복사 + 동적 OG 카드 링크(`/share/{code}`)**가 즉시 동작합니다.
-- `.env`에 Kakao Developers **JavaScript 키(`KAKAO_JS_KEY`)**를 넣으면 카카오톡 피드 카드 직접 전송으로 자동 업그레이드됩니다.
+기존 공유 링크(`/share/{code}`)는 유효 기간 동안 장보기 플랜과 미리보기 카드를 제공합니다.
 
 ---
 
 ## 6. 쿠팡 파트너스 링크 교체 방법 (재빌드 불필요)
 
-[config/affiliates.json](config/affiliates.json)은 컨테이너에 읽기 전용으로 마운트되어 매 요청 시 즉시 반영됩니다.
-
-- `products.<key>.url`: 각 식재료 팩(`pkg-*`) 및 밀키트(`mk-*`)의 쿠팡 파트너스 단축 링크(`https://link.coupang.com/a/...`) 입력
-- `products.<key>.fallback_url`: 품절 대비 대체 상품 링크
-- `kitchen_essentials`: 객단가가 높은 밀프랩 주방 필수템(도시락 용기, 주방 저울, 소분 큐브, 지퍼백) 교차 추천 링크
-- `coupang_banner.enabled`: `true`로 변경 시 하단 쿠팡 파트너스 다이내믹 캐러셀 배너 활성화
-- `price_updated_at`: 가격 기준일 갱신
-
-### 새 항목의 파트너스 링크 만들기
-
-`url`, `fallback_url`에 쿠팡 검색 URL(`https://www.coupang.com/np/search?q=...`)을 넣은 뒤, 아직 파트너스 링크가 아닌 항목만 CSV로 뽑아 변환합니다.
-
-```bash
-python3 scripts/coupang_deeplinks.py --export-csv data/coupang-links.csv
-# 쿠팡 파트너스 > 링크 생성 > 간편 링크 만들기에서 "쿠팡 URL" 열을 하나씩 변환해 마지막 열에 기록
-python3 scripts/coupang_deeplinks.py --import-csv data/coupang-links.csv
-```
-
-파트너스 Open API 키가 발급되면 `python3 scripts/coupang_deeplinks.py` 한 번으로 일괄 변환할 수 있습니다(키는 실행 시 화면에 표시되지 않게 입력).
+상품 대조·업소용·레시피의 제휴 링크는 [운영 가이드의 쿠팡 파트너스 링크 관리](docs/SETUP-AND-DEPLOY.md#5-쿠팡-파트너스-링크-관리)를 따릅니다.
 
 ---
 
 ## 6. SEO / GEO(AI 검색 크롤러) / 검색 등록
 
 - **크롤러 엔드포인트**:
-  - [`/robots.txt`](https://mealwiki.wingcraft.co/robots.txt) (`/api/` 차단, 사이트맵 명시)
+  - [`/robots.txt`](https://mealwiki.wingcraft.co/robots.txt)는 공개 콘텐츠와 정적 자산의 크롤링을 허용하고 `/api/`, `/admin/`, `/private/`의 크롤링을 제한합니다. 사이트맵 주소도 포함합니다.
   - [`/sitemap.xml`](https://mealwiki.wingcraft.co/sitemap.xml) (홈, 원재료 대조, 제조사별 목록, 쿠팡 자체상품, 장보기 모음 레시피, 정책 페이지)
   - [`/llms.txt`](https://mealwiki.wingcraft.co/llms.txt) (AI 검색 및 에이전트용 서비스 요약과 전체 대조/레시피 디렉터리)
 - **검색 등록**:
   - **Google Search Console**: `wingcraft.co` 도메인 속성(Cloudflare DNS TXT 인증)에서 `https://mealwiki.wingcraft.co/sitemap.xml` 제출
   - **네이버 서치어드바이저**: SSR `<head>`의 `<meta name="naver-site-verification" ... />`로 소유 확인 후 `https://mealwiki.wingcraft.co/sitemap.xml` 제출
 - **Cloudflare AI 봇 설정 (GEO)**:
-  - Cloudflare `AI Crawl Control`에서 `OAI-SearchBot`, `ChatGPT-User`, `PerplexityBot`, `Claude-SearchBot`, `Google-Extended` 등 **검색 및 인용 봇 허용(Allow)** 및 **Cloudflare Managed `robots.txt` 끄기(Off)** 권장
+  - Cloudflare에서 크롤러에 403 또는 429 응답이 발생하면 `AI Crawl Control`과 WAF 이벤트를 확인합니다. 공개 페이지의 크롤러 접근과 API Rate Limit은 별도로 관리합니다. `Google-Extended`는 Google의 일반 검색 색인과 순위에 영향을 주지 않습니다. [Google-Extended 안내](https://developers.google.com/crawling/docs/google-extended) · [Cloudflare 크롤러 관리](https://developers.cloudflare.com/ai-crawl-control/features/manage-ai-crawlers/)
   - `Security → Events`에서 네이버 `Yeti`나 AI 검색봇이 `Bot Fight Mode`에 차단되지 않는지 점검
 
 ---
 
 ## 7. 상세 Setup / 배포 / 운영 가이드
 
-- 로컬 실행, 수동 배포, `.env` 키 관리, Google Drive 암호화 백업 및 복구, 장애 대응 명령어는 [`docs/SETUP-AND-DEPLOY.md`](docs/SETUP-AND-DEPLOY.md)에 정리되어 있습니다.
+- 로컬 실행, 배포 상태 확인 및 재시도, `.env` 관리, 백업 및 복구, 장애 대응은 [운영 가이드](docs/SETUP-AND-DEPLOY.md)를 참고하세요.
 - 신규 서비스 런칭, `home-deployer` 합류, GA4/Clarity, 검색 등록, Cloudflare AI 봇 설정 공통 체크리스트는 [wingcraft-co/linux-server-setting `docs/09-launch-seo-analytics-and-ops-playbook.md`](https://github.com/wingcraft-co/linux-server-setting/blob/main/docs/09-launch-seo-analytics-and-ops-playbook.md)를 참고합니다.

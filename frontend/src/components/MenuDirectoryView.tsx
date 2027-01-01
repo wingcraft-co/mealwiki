@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Calculator, Clock, Flame, Refrigerator, Search } from "lucide-react";
+import { Clock, Flame, Refrigerator, Search } from "lucide-react";
 import type { IngredientDef, MenuDef } from "../types";
 import { formatGrams, formatKrw } from "../utils/format";
 
@@ -8,7 +8,6 @@ interface MenuDirectoryViewProps {
   ingredients: IngredientDef[];
   focusedMenuId: string | null;
   onFocusMenu: (menuId: string | null) => void;
-  onCalculateWithMenu: (menuId: string, servings: number) => void;
 }
 
 const TAG_FILTERS = [
@@ -28,7 +27,6 @@ export function MenuDirectoryView({
   ingredients,
   focusedMenuId,
   onFocusMenu,
-  onCalculateWithMenu,
 }: MenuDirectoryViewProps) {
   const [tag, setTag] = useState("전체");
   const [query, setQuery] = useState("");
@@ -112,13 +110,6 @@ export function MenuDirectoryView({
               <p className="mt-1 text-sm text-[var(--mw-body)]">{focused.subtitle}</p>
             </div>
             <div className="flex flex-wrap gap-2">
-              <button
-                type="button"
-                onClick={() => onCalculateWithMenu(focused.id, 5)}
-                className="mw-btn-primary"
-              >
-                <Calculator className="h-4 w-4" /> 이 메뉴 5끼 장보기 계산
-              </button>
               <button
                 type="button"
                 onClick={() => onFocusMenu(null)}
@@ -226,13 +217,6 @@ export function MenuDirectoryView({
                 className="text-xs font-bold text-[var(--mw-muted)] hover:text-[var(--mw-ink)]"
               >
                 재료, 보관 팁 보기
-              </button>
-              <button
-                type="button"
-                onClick={() => onCalculateWithMenu(m.id, 5)}
-                className="mw-btn-coupang min-h-[32px] text-xs"
-              >
-                5끼 계산하기
               </button>
             </div>
           </article>

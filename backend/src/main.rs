@@ -222,7 +222,6 @@ fn build_app(state: Arc<AppState>) -> Router {
         .route("/share/{code}", get(ssr_share_handler))
         .route("/ledger", get(ssr_index_handler))
         .route("/menus", get(ssr_index_handler))
-        .route("/calculator", get(ssr_index_handler))
         .route("/privacy", get(ssr::page))
         .route("/about", get(ssr::page))
         .fallback(get(ssr::page))
@@ -406,7 +405,7 @@ async fn bootstrap_handler(
         "brand": {
             "name": "밀위키 / MealWiki",
             "domain": state.cfg.public_base_url,
-            "tagline": "예산 맞춤 밀프랩 계산기 / 밀키트 가격 비교 / 요리가계부",
+            "tagline": "밀프랩 메뉴 도감 / 요리가계부",
             "kakao_js_key": state.cfg.kakao_js_key,
         },
         "analytics": {
@@ -1175,8 +1174,9 @@ async fn track_click_handler(
 }
 
 async fn robots_handler(State(state): State<Arc<AppState>>) -> impl IntoResponse {
+    let rules = "Allow: /\nDisallow: /api/\nDisallow: /admin/\nDisallow: /private/\n";
     let body = format!(
-        "User-agent: *\nAllow: /\nDisallow: /api/\nSitemap: {}/sitemap.xml\n",
+        "User-agent: *\n{rules}\nUser-agent: Google-Extended\n{rules}\nSitemap: {}/sitemap.xml\n",
         state.cfg.public_base_url
     );
     (
@@ -1251,8 +1251,8 @@ async fn manifest_handler() -> impl IntoResponse {
 async fn ssr_index_handler(State(state): State<Arc<AppState>>) -> impl IntoResponse {
     render_html_with_meta(
         &state.cfg,
-        "밀위키 / MealWiki — 예산 맞춤 밀프랩 계산기 / 밀키트 가격 비교 / 요리가계부",
-        "몇 끼를 만들지 선택하면 재료 그램 수를 쿠팡 실제 판매 단위(팩/봉)로 환산하고, 같은 메뉴 밀키트 가격과 나란히 비교해 주는 무료 장보기, 요리가계부 도구입니다.",
+        "밀위키 / MealWiki — 밀프랩 메뉴 도감 / 요리가계부",
+        "밀프랩 메뉴별 재료와 보관 팁을 확인하고, 요리가계부에 식사와 지출을 기록하세요.",
         &format!("{}/", state.cfg.public_base_url),
     )
 }
@@ -1263,11 +1263,11 @@ async fn ssr_menu_handler(
 ) -> impl IntoResponse {
     if let Some(menu) = state.catalog.menus_by_id.get(&id) {
         let title = format!(
-            "{} 밀프랩 장보기 계산 / 밀키트 가격 비교 | 밀위키",
+            "{} 재료와 보관 팁 / 밀키트 가격 비교 | 밀위키",
             menu.name
         );
         let desc = format!(
-            "{} — 조리 {}분, 1인분 약 {}kcal(단백질 {}g). 직접 만들기 재료 팩 환산 vs {}({}원/{}인분) 가격을 한눈에 비교해 보세요.",
+            "{} — 조리 {}분, 1인분 약 {}kcal(단백질 {}g). 비교 밀키트 {}는 {}원({}인분)입니다.",
             menu.subtitle,
             menu.cook_time_min,
             menu.kcal_per_serving,

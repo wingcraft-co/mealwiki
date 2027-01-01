@@ -70,7 +70,7 @@ export function AccountModal({
               {auth.authenticated ? "계정 / 프라이버시 관리" : "Google 캘린더 동기화"}
             </h2>
             <p className="mt-1 text-xs text-[var(--mw-muted)]">
-              계산기와 로컬 요리가계부는 로그인 없이도 100% 이용 가능합니다.
+              이 기기의 요리가계부는 로그인 없이 이용할 수 있습니다.
             </p>
           </div>
           <button

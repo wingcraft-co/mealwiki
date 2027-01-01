@@ -1,8 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import {
-  calculateMealPlan,
   createLedgerEntry,
-  createSavedPlan,
   deleteAccount,
   deleteLedgerEntry,
   deleteSavedPlan,
@@ -17,40 +15,28 @@ import {
 import type {
   AuthUserView,
   BootstrapResponse,
-  CalculateResponse,
   CreateLedgerEntryInput,
   LedgerEntry,
-  PlanItemInput,
-  PresetDef,
   SavedPlan,
   SharedPlanSnapshot,
 } from "./types";
 import { initAnalytics, trackEvent } from "./utils/analytics";
-import { currentMonthIso, todayIso } from "./utils/format";
+import { currentMonthIso } from "./utils/format";
 import {
   clearLocalLedger,
-  readDraft,
   readLocalLedger,
   readLocalMonthlyBudget,
   readLocalPlans,
-  saveDraft,
   saveLocalLedger,
   saveLocalMonthlyBudget,
   saveLocalPlans,
 } from "./utils/localStore";
 import { AccountModal } from "./components/AccountModal";
-import { CalculatorView } from "./components/CalculatorView";
 import { Header, type ActiveTab } from "./components/Header";
 import { LedgerCalendarView } from "./components/LedgerCalendarView";
 import { MenuDirectoryView } from "./components/MenuDirectoryView";
 import { PolicyModal } from "./components/PolicyModal";
-import { ShareModal } from "./components/ShareModal";
 import { SharedPlanView } from "./components/SharedPlanView";
-
-const DEFAULT_ITEMS: PlanItemInput[] = [
-  { menu_id: "chicken-rice-bowl", servings: 3 },
-  { menu_id: "pasta-aglio-chicken", servings: 2 },
-];
 
 function parseRoute(pathname: string): {
   tab: ActiveTab;
@@ -60,7 +46,7 @@ function parseRoute(pathname: string): {
 } {
   if (pathname.startsWith("/share/")) {
     const code = pathname.slice("/share/".length).split("/")[0] || null;
-    return { tab: "calculator", menuId: null, shareCode: code, openPrivacy: false };
+    return { tab: "menus", menuId: null, shareCode: code, openPrivacy: false };
   }
   if (pathname.startsWith("/menu/")) {
     const id = pathname.slice("/menu/".length).split("/")[0] || null;
@@ -73,14 +59,13 @@ function parseRoute(pathname: string): {
     return { tab: "ledger", menuId: null, shareCode: null, openPrivacy: false };
   }
   if (pathname === "/privacy" || pathname === "/about") {
-    return { tab: "calculator", menuId: null, shareCode: null, openPrivacy: true };
+    return { tab: "menus", menuId: null, shareCode: null, openPrivacy: true };
   }
-  return { tab: "calculator", menuId: null, shareCode: null, openPrivacy: false };
+  return { tab: "menus", menuId: null, shareCode: null, openPrivacy: false };
 }
 
 export default function App() {
   const initialRoute = parseRoute(window.location.pathname);
-  const initialDraft = readDraft();
 
   const [bootstrap, setBootstrap] = useState<BootstrapResponse | null>(null);
   const [bootstrapError, setBootstrapError] = useState<string | null>(null);
@@ -99,15 +84,6 @@ export default function App() {
   const [sharedSnapshot, setSharedSnapshot] = useState<SharedPlanSnapshot | null>(null);
   const [shareLoadError, setShareLoadError] = useState<string | null>(null);
 
-  // Calculator state
-  const [people, setPeople] = useState<number>(initialDraft?.people ?? 1);
-  const [budgetKrw, setBudgetKrw] = useState<number>(initialDraft?.budget_krw ?? 32_000);
-  const [items, setItems] = useState<PlanItemInput[]>(initialDraft?.items ?? DEFAULT_ITEMS);
-  const [ownedIds, setOwnedIds] = useState<string[]>(initialDraft?.owned_ingredient_ids ?? []);
-  const [calculation, setCalculation] = useState<CalculateResponse | null>(null);
-  const [calculating, setCalculating] = useState(false);
-  const [calcError, setCalcError] = useState<string | null>(null);
-
   // Ledger & Saved Plans state
   const [month, setMonth] = useState<string>(currentMonthIso());
   const [localEntries, setLocalEntries] = useState<LedgerEntry[]>(() => readLocalLedger());
@@ -117,7 +93,6 @@ export default function App() {
   const [cloudPlans, setCloudPlans] = useState<SavedPlan[]>([]);
 
   // Modals & Toasts
-  const [shareModalOpen, setShareModalOpen] = useState(false);
   const [accountModalOpen, setAccountModalOpen] = useState(false);
   const [policyModalOpen, setPolicyModalOpen] = useState(initialRoute.openPrivacy);
   const [toast, setToast] = useState<string | null>(null);
@@ -205,51 +180,6 @@ export default function App() {
     };
   }, [shareCode]);
 
-  // Persist calculator draft to localStorage & calculate via backend API
-  useEffect(() => {
-    saveDraft({
-      people,
-      budget_krw: budgetKrw,
-      items,
-      owned_ingredient_ids: ownedIds,
-    });
-
-    if (!bootstrap || items.length === 0) return;
-    let cancelled = false;
-    const timer = window.setTimeout(async () => {
-      setCalculating(true);
-      setCalcError(null);
-      try {
-        const res = await calculateMealPlan({
-          people,
-          budget_krw: budgetKrw,
-          items,
-          owned_ingredient_ids: ownedIds,
-        });
-        if (!cancelled) {
-          setCalculation(res);
-          trackEvent("calculate_plan", {
-            menu_count: items.length,
-            total_servings: res.total_servings,
-            budget_krw: budgetKrw,
-            over_budget: res.budget_remaining < 0,
-          });
-        }
-      } catch (err) {
-        if (!cancelled) {
-          setCalcError(err instanceof Error ? err.message : "계산 중 오류가 발생했습니다.");
-        }
-      } finally {
-        if (!cancelled) setCalculating(false);
-      }
-    }, 120);
-
-    return () => {
-      cancelled = true;
-      window.clearTimeout(timer);
-    };
-  }, [bootstrap, people, budgetKrw, items, ownedIds]);
-
   // Load cloud ledger & saved plans when authenticated
   useEffect(() => {
     if (!auth.authenticated) {
@@ -280,27 +210,8 @@ export default function App() {
     : localBudget;
 
   function handleSelectTab(tab: ActiveTab) {
-    if (tab === "calculator") navigate("/calculator", "calculator");
-    else if (tab === "ledger") navigate("/ledger", "ledger");
+    if (tab === "ledger") navigate("/ledger", "ledger");
     else navigate("/menus", "menus");
-  }
-
-  function handleApplyPreset(preset: PresetDef) {
-    setPeople(preset.people);
-    setBudgetKrw(preset.budget_krw);
-    setItems(preset.items);
-    setOwnedIds([]);
-    trackEvent("select_preset", { preset_id: preset.id, budget_krw: preset.budget_krw });
-    showToast(`"${preset.title}" 프리셋을 불러왔어요.`);
-  }
-
-  function handleToggleOwned(ingredientId: string) {
-    setOwnedIds((prev) => {
-      const exists = prev.includes(ingredientId);
-      const next = exists ? prev.filter((id) => id !== ingredientId) : [...prev, ingredientId];
-      trackEvent("toggle_owned_ingredient", { ingredient_id: ingredientId, owned: !exists });
-      return next;
-    });
   }
 
   async function handleAddLedgerEntry(entry: CreateLedgerEntryInput) {
@@ -337,71 +248,6 @@ export default function App() {
     }
   }
 
-  async function handleSaveCalcToLedger(mode: "mealprep" | "mealkit") {
-    if (!calculation) return;
-    const names = calculation.mealkit_comparisons.map((c) => c.menu_name);
-    const title =
-      names.length === 1
-        ? `${names[0]} ${calculation.total_servings}끼`
-        : `${names[0]} 외 ${names.length - 1}종 (${calculation.total_servings}끼)`;
-    const spent = mode === "mealprep" ? calculation.total_diy_cost : calculation.total_mealkit_cost;
-    const saved = Math.max(0, calculation.total_delivery_cost - spent);
-
-    await handleAddLedgerEntry({
-      entry_date: todayIso(),
-      meal_slot: mode === "mealprep" ? "prep" : "dinner",
-      title,
-      menu_id: calculation.mealkit_comparisons[0]?.menu_id ?? null,
-      mode,
-      servings: calculation.total_servings,
-      spent_krw: spent,
-      saved_krw: saved,
-      note:
-        mode === "mealprep"
-          ? `직접 밀프랩 장보기 (1끼 ${calculation.diy_per_serving.toLocaleString()}원)`
-          : `밀키트 구매 (1끼 ${calculation.mealkit_per_serving.toLocaleString()}원)`,
-    });
-  }
-
-  async function handleSavePlan() {
-    if (!calculation) return;
-    const names = calculation.mealkit_comparisons.map((c) => c.menu_name);
-    const title =
-      names.length === 1
-        ? `${names[0]} ${calculation.total_servings}끼`
-        : `${names[0]} 외 ${names.length - 1}종 (${calculation.total_servings}끼)`;
-
-    if (auth.authenticated) {
-      try {
-        const created = await createSavedPlan({
-          title,
-          budget_krw: budgetKrw,
-          people,
-          items,
-          owned_ingredient_ids: ownedIds,
-        });
-        setCloudPlans((prev) => [created, ...prev]);
-        showToast("플랜이 클라우드에 저장되었습니다.");
-      } catch (err) {
-        showToast(err instanceof Error ? err.message : "플랜 저장 실패");
-      }
-    } else {
-      const created: SavedPlan = {
-        id: `plan-${Date.now()}`,
-        title,
-        budget_krw: budgetKrw,
-        people,
-        items,
-        owned_ingredient_ids: ownedIds,
-        created_at: new Date().toISOString(),
-      };
-      const next = [created, ...localPlans];
-      setLocalPlans(next);
-      saveLocalPlans(next);
-      showToast("플랜이 이 기기에 저장되었습니다 (요리가계부 탭에서 확인).");
-    }
-  }
-
   async function handleDeleteSavedPlan(id: string) {
     if (auth.authenticated) {
       await deleteSavedPlan(id);
@@ -411,15 +257,6 @@ export default function App() {
       setLocalPlans(next);
       saveLocalPlans(next);
     }
-  }
-
-  function handleLoadSavedPlan(plan: SavedPlan) {
-    setPeople(plan.people);
-    setBudgetKrw(plan.budget_krw);
-    setItems(plan.items);
-    setOwnedIds(plan.owned_ingredient_ids);
-    navigate("/calculator", "calculator");
-    showToast(`"${plan.title}" 플랜을 불러왔어요.`);
   }
 
   async function handleImportLocalToCloud() {
@@ -499,6 +336,11 @@ export default function App() {
       />
 
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 sm:py-8">
+        {toast && (
+          <p role="status" className="mb-4 rounded-xl bg-[var(--mw-wash)] p-3 text-sm text-[var(--mw-ink)]">
+            {toast}
+          </p>
+        )}
         {bootstrapError && (
           <div className="rounded-2xl bg-[var(--mw-danger-soft)] p-6 text-center text-sm font-bold text-[var(--mw-danger)]">
             {bootstrapError}
@@ -516,27 +358,12 @@ export default function App() {
             {shareLoadError ? (
               <div className="mw-surface space-y-3 p-8 text-center">
                 <p className="text-base font-extrabold text-[var(--mw-ink)]">{shareLoadError}</p>
-                <button
-                  type="button"
-                  onClick={() => navigate("/calculator", "calculator")}
-                  className="mw-btn-primary"
-                >
-                  밀프랩 계산기로 이동
-                </button>
+                <a href="/" className="mw-btn-primary">밀위키 홈으로 이동</a>
               </div>
             ) : sharedSnapshot ? (
               <SharedPlanView
                 snapshot={sharedSnapshot}
                 disclosure={bootstrap.affiliates.coupang_disclosure}
-                onImportToCalculator={(snap) => {
-                  setPeople(snap.people);
-                  setBudgetKrw(snap.budget_krw);
-                  setItems(snap.items);
-                  setOwnedIds(snap.owned_ingredient_ids);
-                  navigate("/calculator", "calculator");
-                  showToast(`"${snap.title}" 장보기 리스트를 불러왔어요.`);
-                }}
-                onGoHome={() => navigate("/calculator", "calculator")}
               />
             ) : (
               <div className="mw-surface grid min-h-[260px] place-items-center p-8 text-sm text-[var(--mw-muted)]">
@@ -544,33 +371,6 @@ export default function App() {
               </div>
             )}
           </>
-        )}
-
-        {bootstrap && !shareCode && activeTab === "calculator" && (
-          <CalculatorView
-            bootstrap={bootstrap}
-            people={people}
-            budgetKrw={budgetKrw}
-            items={items}
-            ownedIds={ownedIds}
-            calculation={calculation}
-            calculating={calculating}
-            calcError={calcError}
-            onChangePeople={setPeople}
-            onChangeBudget={setBudgetKrw}
-            onChangeItems={setItems}
-            onToggleOwned={handleToggleOwned}
-            onApplyPreset={handleApplyPreset}
-            onApplySmartPlan={(nextItems, title, nextOwned) => {
-              setItems(nextItems);
-              if (nextOwned) setOwnedIds(nextOwned);
-              showToast(`"${title}" 식단을 계산기에 적용했어요!`);
-            }}
-            onOpenShare={() => setShareModalOpen(true)}
-            onSaveToLedger={(mode) => void handleSaveCalcToLedger(mode)}
-            onSavePlan={() => void handleSavePlan()}
-            savedToast={toast}
-          />
         )}
 
         {bootstrap && !shareCode && activeTab === "ledger" && (
@@ -587,7 +387,6 @@ export default function App() {
             onAddEntry={handleAddLedgerEntry}
             onDeleteEntry={handleDeleteLedgerEntry}
             onImportLocalToCloud={handleImportLocalToCloud}
-            onLoadSavedPlan={handleLoadSavedPlan}
             onDeleteSavedPlan={(id) => void handleDeleteSavedPlan(id)}
             onOpenAccount={() => setAccountModalOpen(true)}
           />
@@ -601,12 +400,6 @@ export default function App() {
             onFocusMenu={(id) => {
               if (id) navigate(`/menu/${id}`, "menus", id);
               else navigate("/menus", "menus", null);
-            }}
-            onCalculateWithMenu={(menuId, servings) => {
-              setItems([{ menu_id: menuId, servings }]);
-              setOwnedIds([]);
-              navigate("/calculator", "calculator");
-              showToast("선택한 메뉴로 5끼 장보기 계산을 시작합니다!");
             }}
           />
         )}
@@ -640,19 +433,6 @@ export default function App() {
           </div>
         </div>
       </footer>
-
-      {bootstrap && calculation && (
-        <ShareModal
-          open={shareModalOpen}
-          onClose={() => setShareModalOpen(false)}
-          people={people}
-          budgetKrw={budgetKrw}
-          items={items}
-          ownedIngredientIds={ownedIds}
-          calculation={calculation}
-          kakaoJsKey={bootstrap.brand.kakao_js_key}
-        />
-      )}
 
       <AccountModal
         open={accountModalOpen}

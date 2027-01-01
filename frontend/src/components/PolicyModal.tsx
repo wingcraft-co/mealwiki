@@ -41,9 +41,8 @@ export function PolicyModal({ open, onClose, disclosure }: PolicyModalProps) {
             </h3>
             <ul className="mt-2 list-disc space-y-1 pl-5 text-xs sm:text-sm">
               <li>
-                밀프랩 계산기, 밀키트 비교, 장보기 체크리스트, 로컬 요리가계부는{" "}
-                <strong>회원가입이나 로그인 없이</strong> 브라우저 내(localStorage)에서 바로 이용할
-                수 있습니다.
+                요리가계부는 <strong>회원가입이나 로그인 없이</strong> 사용할 수 있으며, 이 기기의
+                브라우저 저장소(localStorage)에 기록됩니다.
               </li>
               <li>
                 기기 간 동기화를 위해 Google 로그인을 선택할 경우 <code>openid email profile</code>{" "}
@@ -75,7 +74,7 @@ export function PolicyModal({ open, onClose, disclosure }: PolicyModalProps) {
               3. 서비스 품질 개선을 위한 익명 통계 (GA4 / Microsoft Clarity)
             </h3>
             <p className="mt-1.5 text-xs sm:text-sm">
-              방문 현황과 계산기 사용성을 개선하기 위해 Google Analytics 4(GA4) 및 Microsoft
+              방문 현황과 서비스 사용성을 개선하기 위해 Google Analytics 4(GA4) 및 Microsoft
               Clarity를 활용할 수 있습니다. 개인 메모, 닉네임 입력 영역은 마스킹(
               <code>data-clarity-mask</code>) 처리되며, 개인을 특정할 수 있는 정보는 전송하지
               않습니다.
