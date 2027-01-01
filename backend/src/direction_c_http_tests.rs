@@ -154,6 +154,20 @@ async fn option_c_documents_and_catalog() {
         }
     }
     let (_, home) = read_page(&app, "/").await;
+    assert!(!home.contains("href=\"/calculator\""));
+    for path in ["/ledger", "/menus"] {
+        assert_eq!(read_page(&app, path).await.0, StatusCode::OK);
+    }
+    let (status, robots) = read_page(&app, "/robots.txt").await;
+    assert_eq!(status, StatusCode::OK);
+    for agent in ["*", "Google-Extended"] {
+        assert!(robots.contains(&format!(
+            "User-agent: {agent}\nAllow: /\nDisallow: /api/\nDisallow: /admin/\nDisallow: /private/\n"
+        )));
+    }
+    assert!(robots
+        .lines()
+        .any(|line| line.starts_with("Sitemap: ") && line.ends_with("/sitemap.xml")));
     assert_eq!(home.matches("class=\"mw-find-card\"").count(), 16);
     assert_eq!(home.matches("class=\"mw-find-lane\"").count(), 4);
     assert_eq!(home.matches("class=\"mw-card mw-pick\"").count(), 3);
@@ -212,6 +226,7 @@ async fn option_c_documents_and_catalog() {
         "/cost/missing",
         "/factory/missing",
         "/api/v2/twins/missing",
+        "/calculator",
         "/not-found",
     ] {
         assert_eq!(read_page(&app, p).await.0, StatusCode::NOT_FOUND);
@@ -377,6 +392,10 @@ async fn homepage_serves_editorial_jpegs() {
     assert_eq!(results.matches(studio).count(), 2);
     assert!(!results.contains(".svg"));
     let (_, recipes) = read_page(&app, "/recipes").await;
+    let (_, edward_lee) = read_page(&app, "/recipes/edward-lee-shin-ramen").await;
+    assert!(edward_lee.contains("<h1 class=\"mw-h1\">에드워드 리 신라면 레시피 (치즈와 된장)</h1>"));
+    assert!(edward_lee.contains("<meta name=\"description\" content=\"신라면 2봉에 사골육수"));
+    assert!(recipes.contains("에드워드 리 신라면 레시피 (치즈와 된장)"));
     let llms = read_page(&app, "/llms.txt").await.1;
     let cases = [
         ("edward-lee-shin-ramen", 8, &["gomgom-cheddar-cheese"][..]),

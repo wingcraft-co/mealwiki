@@ -1,7 +1,7 @@
-import { CalendarDays, Calculator, BookOpen, ShieldCheck, LogIn, User } from "lucide-react";
+import { CalendarDays, BookOpen, ShieldCheck, LogIn, User } from "lucide-react";
 import type { AuthUserView } from "../types";
 
-export type ActiveTab = "calculator" | "ledger" | "menus";
+export type ActiveTab = "ledger" | "menus";
 
 interface HeaderProps {
   activeTab: ActiveTab;
@@ -22,9 +22,8 @@ export function Header({
     <header className="sticky top-0 z-30 border-b border-[var(--mw-line)] bg-white/95 backdrop-blur">
       <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
         <div className="flex items-center gap-3">
-          <button
-            type="button"
-            onClick={() => onSelectTab("calculator")}
+          <a
+            href="/"
             className="flex items-center gap-2.5 text-left"
           >
             <span className="grid h-9 w-9 place-items-center rounded-xl bg-[var(--mw-brand)] text-sm font-extrabold text-white">
@@ -35,22 +34,16 @@ export function Header({
                 밀위키 <span className="font-semibold text-[var(--mw-brand)]">MealWiki</span>
               </span>
               <span className="hidden text-xs text-[var(--mw-muted)] sm:block">
-                밀프랩 계산기 / 밀키트 비교 / 요리가계부
+                메뉴 도감 / 요리가계부
               </span>
             </span>
-          </button>
+          </a>
         </div>
 
         <nav
           aria-label="주요 메뉴"
           className="order-3 flex w-full items-center gap-1 rounded-xl bg-[var(--mw-wash)] p-1 sm:order-2 sm:w-auto"
         >
-          <TabButton
-            active={activeTab === "calculator"}
-            onClick={() => onSelectTab("calculator")}
-            icon={<Calculator className="h-4 w-4" />}
-            label="밀프랩 계산기"
-          />
           <TabButton
             active={activeTab === "ledger"}
             onClick={() => onSelectTab("ledger")}

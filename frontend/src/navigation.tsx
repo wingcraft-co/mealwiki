@@ -55,7 +55,7 @@ export function start() {
   if (import.meta.env.DEV && !document.querySelector('.dc-page')) void navigate(new URL(location.href), false);
   document.addEventListener('click', e => {
     const a = e.target instanceof Element ? e.target.closest('a') : null;
-    if (!a || e.defaultPrevented || e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey || a.pathname === '/calculator' || a.target || a.origin !== location.origin || !a.closest('.dc-page')) return;
+    if (!a || e.defaultPrevented || e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey || a.target || a.origin !== location.origin || !a.closest('.dc-page')) return;
     if (a.hash && a.pathname === location.pathname && a.search === location.search) return;
     e.preventDefault(); void navigate(new URL(a.href),true);
   });

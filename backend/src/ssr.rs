@@ -144,7 +144,7 @@ fn document(p: Page, path: &str, base: &str, template: &str) -> String {
     })
     .collect::<String>();
     let body = format!(
-        r#"<div id="root"><div class="dc-page"><header class="mw-header"><div class="mw-wrap mw-header-bar"><a class="mw-brand-mark" href="/"><span class="mw-brand-icon">M</span>밀위키 <span class="mw-brand-tag">같은 공장, 다른 브랜드</span></a><nav class="mw-nav" aria-label="주 메뉴">{nav}</nav></div></header><main class="mw-wrap" tabindex="-1">{}</main><footer class="mw-footer"><div class="mw-wrap mw-footer-inner"><strong>밀위키 / MealWiki</strong><nav class="mw-footer-links"><a href="/brands">브랜드별 OEM</a><a href="/categories">품목별 비교</a><a href="/bulk">업소용 대용량</a><a href="/calculator">기존 계산기</a><a href="/about">소개</a><a href="/methodology">데이터 기준</a><a href="/privacy">개인정보처리방침</a><a href="/terms">이용약관</a></nav></div></footer></div></div>"#,
+        r#"<div id="root"><div class="dc-page"><header class="mw-header"><div class="mw-wrap mw-header-bar"><a class="mw-brand-mark" href="/"><span class="mw-brand-icon">M</span>밀위키 <span class="mw-brand-tag">같은 공장, 다른 브랜드</span></a><nav class="mw-nav" aria-label="주 메뉴">{nav}</nav></div></header><main class="mw-wrap" tabindex="-1">{}</main><footer class="mw-footer"><div class="mw-wrap mw-footer-inner"><strong>밀위키 / MealWiki</strong><nav class="mw-footer-links"><a href="/brands">브랜드별 OEM</a><a href="/categories">품목별 비교</a><a href="/bulk">업소용 대용량</a><a href="/ledger">요리가계부</a><a href="/about">소개</a><a href="/methodology">데이터 기준</a><a href="/privacy">개인정보처리방침</a><a href="/terms">이용약관</a></nav></div></footer></div></div>"#,
         p.body
     );
     template

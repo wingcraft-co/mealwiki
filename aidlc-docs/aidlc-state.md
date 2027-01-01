@@ -18,6 +18,11 @@
 ---
 
 ## 2. 현재 상태
+
+- **#5 마무리 (Standard)**: **Gate 2 승인**, Operations 진행 중. `home-deployer`를 서버에 먼저 설치한 뒤 MealWiki를 배포하고 제휴 파일과 서비스 응답을 검증한다. [작업 계획](inception/issue-05-closeout-plan.md) · [검증 결과](construction/issue-05-verification.md) · [#32](https://github.com/wingcraft-co/mealwiki/issues/32) · [#33](https://github.com/wingcraft-co/mealwiki/issues/33)
+- **GSC 레시피 개선 (Express)**: 기존 레시피 세 페이지의 검색 제목·설명과 `robots.txt` 규칙을 보강했다. [GSC 기준값과 배포 후 측정 방법](construction/gsc-recipe-ctr-2027-01-01.md)
+
+### SEO/GEO Phase 1
 - **Active Phase**: `Operations` (`Inception` | `Construction` | `Operations` | `Completed`)
 - **Current Stage**: `PR & CI Deployment`
 - **Status**: `In Progress` (`In Progress` | `Awaiting Gate 1` | `Awaiting Gate 2` | `Awaiting Gate 3` | `Blocked` | `Completed`)

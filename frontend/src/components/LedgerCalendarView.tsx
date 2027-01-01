@@ -6,7 +6,6 @@ import {
   ChevronRight,
   Cloud,
   CloudOff,
-  Play,
   Plus,
   ShieldCheck,
   Trash2,
@@ -42,7 +41,6 @@ interface LedgerCalendarViewProps {
   onAddEntry: (entry: CreateLedgerEntryInput) => Promise<void>;
   onDeleteEntry: (id: string) => Promise<void>;
   onImportLocalToCloud: () => Promise<void>;
-  onLoadSavedPlan: (plan: SavedPlan) => void;
   onDeleteSavedPlan: (id: string) => void;
   onOpenAccount: () => void;
 }
@@ -66,7 +64,6 @@ export function LedgerCalendarView({
   onAddEntry,
   onDeleteEntry,
   onImportLocalToCloud,
-  onLoadSavedPlan,
   onDeleteSavedPlan,
   onOpenAccount,
 }: LedgerCalendarViewProps) {
@@ -571,8 +568,7 @@ export function LedgerCalendarView({
 
         {visibleEntries.length === 0 ? (
           <p className="mt-4 rounded-xl bg-[var(--mw-wash-2)] p-6 text-center text-sm text-[var(--mw-muted)]">
-            아직 기록이 없습니다. 계산기에서 “요리가계부에 기록”을 누르거나 오른쪽 폼으로 첫 기록을
-            남겨보세요!
+            아직 기록이 없습니다. 기록 추가 양식에서 첫 기록을 남겨보세요.
           </p>
         ) : (
           <ul className="mt-3 divide-y divide-[var(--mw-line)]">
@@ -647,14 +643,7 @@ export function LedgerCalendarView({
                     {plan.people}인 / 예산 {formatKrw(plan.budget_krw)} / 메뉴 {plan.items.length}종
                   </p>
                 </div>
-                <div className="mt-3 flex items-center justify-between gap-2">
-                  <button
-                    type="button"
-                    onClick={() => onLoadSavedPlan(plan)}
-                    className="mw-btn-primary min-h-[34px] flex-1 px-3 text-xs"
-                  >
-                    <Play className="h-3.5 w-3.5" /> 계산기로 열기
-                  </button>
+                <div className="mt-3 flex justify-end">
                   <button
                     type="button"
                     onClick={() => onDeleteSavedPlan(plan.id)}

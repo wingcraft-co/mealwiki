@@ -3,7 +3,7 @@
 > **서비스 주소**: https://mealwiki.wingcraft.co
 > **서버 경로 / 포트**: `/srv/users/hyojin/mealwiki` / `127.0.0.1:9004` → 컨테이너 `8000`
 > **컨테이너명 / DB**: `hyojin-mealwiki` / SQLite WAL (`/srv/users/hyojin/mealwiki/data/mealwiki.db`)
-> **최종 갱신**: 2026-12-01
+> **최종 갱신**: 2027-01-01
 
 ---
 
@@ -36,7 +36,7 @@ cargo run
 # 프론트엔드 타입체크 + 번들 빌드
 cd mealwiki/frontend && npm run build
 
-# 백엔드 단위, 통합 테스트 (보안 헤더, CSRF, 계산기, 공유 SSR, 계정 삭제 연쇄 파기)
+# 백엔드 단위 및 통합 테스트
 cd ../backend && cargo test --locked
 ```
 
@@ -44,51 +44,34 @@ cd ../backend && cargo test --locked
 
 ## 2. 홈서버 배포
 
-평소에는 자동 배포입니다. `main`에 머지하면 CI가 GHCR에 이미지를 올리고, 홈서버의 `home-deployer`가 5분 안에 받아서 교체합니다. 설명은 [linux-server-setting `deployer/`](https://github.com/wingcraft-co/linux-server-setting/tree/main/deployer)에 있습니다. 아래 수동 절차는 자동 배포가 멈췄을 때 쓰는 비상용입니다.
+`main`에 머지하면 CI가 GHCR에 이미지를 올립니다. 홈서버의 `home-deployer`는 5분마다 새 이미지를 확인하고 백업, 파일 동기화, 이미지 교체, 헬스체크를 진행합니다. 운영 서버에서는 CI가 빌드한 이미지의 `sha-<커밋>` 태그를 사용합니다. [home-deployer 운영 문서](https://github.com/wingcraft-co/linux-server-setting/tree/main/deployer)
 
-> 수동 배포 전에 자동 배포를 멈춥니다: `sudo systemctl stop home-deployer@hyojin.timer`. 끝나면 다시 켭니다: `sudo systemctl start home-deployer@hyojin.timer`.
+### A. 배포 상태 확인과 재시도
 
-### A. 비상 수동 배포: 로컬 Mac에서 `main`을 동기화해 서버에서 빌드
-홈서버 폴더는 git 체크아웃이 아니라 파일 복사본입니다. 머지된 `main`을 뽑아 `.env`·`data/`를 남긴 채 덮어쓰고 컨테이너를 다시 빌드합니다.
+홈서버에서 배포 상태와 로그를 확인합니다.
 
 ```bash
-# 1. 로컬 Mac에서 머지된 main 추출
-cd /Users/case/Documents/my-project/home-server/mealwiki
-git fetch origin && git switch main && git pull --ff-only
-rm -rf /tmp/mealwiki-export && mkdir -p /tmp/mealwiki-export
-git archive HEAD | tar -x -C /tmp/mealwiki-export
+home-deployer status
+journalctl -u home-deployer@hyojin.service -n 50
+```
 
-# 2. DB 백업 (WAL-안전, sqlite3가 없으면 파일 복사)
-ssh home-server 'set -euo pipefail
-d=/srv/users/hyojin/mealwiki; b=/srv/users/hyojin/mealwiki-backups; mkdir -p "$b"
-if [ -f "$d/data/mealwiki.db" ]; then
-  f="$b/pre-$(date +%Y%m%d-%H%M%S).db"
-  if command -v sqlite3 >/dev/null; then sqlite3 "$d/data/mealwiki.db" ".timeout 5000" ".backup $f"; else cp "$d/data/mealwiki.db" "$f"; fi
-  find "$b" -maxdepth 1 -name "pre-*.db" -mtime +14 -delete || true
-fi'
+실패 원인을 해결한 뒤 같은 커밋을 다시 배포하려면 다음 명령을 실행합니다. `retry`는 실패 기록을 해제합니다. 이어서 배포 서비스를 실행하고 내부와 외부 주소에서 헬스체크를 확인합니다.
 
-# 3. 코드 동기화 (.env, data/, 빌드 산출물은 서버 것을 유지)
-rsync -a --delete \
-  --exclude='.git/' --exclude='.env' --exclude='data/' \
-  --exclude='config/affiliates.json' \
-  --exclude='frontend/node_modules/' --exclude='frontend/dist/' --exclude='backend/target/' \
-  /tmp/mealwiki-export/ home-server:/srv/users/hyojin/mealwiki/
-
-# 4. 빌드·재시작 (10분 이상 걸릴 수 있음) 및 헬스체크
-ssh home-server 'cd /srv/users/hyojin/mealwiki && docker compose up -d --build && docker image prune -f'
-ssh home-server 'curl -fsS http://127.0.0.1:9004/api/health'
+```bash
+home-deployer retry mealwiki
+sudo systemctl start home-deployer@hyojin.service
+curl -fsS http://127.0.0.1:9004/api/health
 curl -fsS https://mealwiki.wingcraft.co/api/health
 ```
 
-- `npm ci` 단계가 네트워크 문제로 가끔 실패합니다. 실패해도 기존 컨테이너는 그대로 동작하므로 4단계를 다시 실행하면 됩니다.
-- 첫 배포라 `.env`가 없으면 `cp .env.example .env` 후 `AUTH_PEPPER`에 `openssl rand -hex 32` 값을 넣고 `chmod 600 .env` 합니다.
+헬스체크에 실패하면 배포기가 이전 파일과 이미지로 되돌립니다. 운영 `.env`, `data/`, 기존 제휴 설정 두 파일은 배포와 롤백에서 보존합니다. DB 복구가 필요하면 6장의 백업 절차를 따릅니다.
 
 ### B. Cloudflare Tunnel 라우팅 확인
 - Cloudflare 대시보드 → **Tunnels → `home-server` → Public Hostname**:
   - `mealwiki.wingcraft.co` → `HTTP` → `127.0.0.1:9004`
 - 외부 HTTPS 헬스체크:
   ```bash
-  curl -fsSI https://mealwiki.wingcraft.co/api/health
+  curl -fsS https://mealwiki.wingcraft.co/api/health
   ```
 
 ---
@@ -102,6 +85,7 @@ curl -fsS https://mealwiki.wingcraft.co/api/health
   - `backend`: `cargo test --locked`
 - **`publish`** (`main` 푸시에서 `verify` 통과 후)
   - `ghcr.io/wingcraft-co/mealwiki:sha-<커밋>`, `:main` 이미지를 빌드해 올립니다. 인증은 기본 `GITHUB_TOKEN`이라 추가 비밀값이 없습니다.
+  - 수동 실행(`workflow_dispatch`)은 `verify`를 실행합니다. 이미지 게시는 `main` 푸시가 시작한 실행에서만 진행합니다.
   - 패키지 버전은 최근 10개만 남깁니다.
 - **홈서버 반영:** `home-deployer`가 맡습니다. 백업 → 동기화 → 이미지 교체 → 헬스체크 순서로 진행하고, 실패하면 이전 버전으로 되돌립니다. 결과는 이 저장소 이슈로 남습니다.
 
@@ -126,8 +110,13 @@ curl -fsS https://mealwiki.wingcraft.co/api/health
 | `COUPANG_SUB_ID` | 선택 | 서브 ID. 기본값 `mealwiki` |
 
 ### `.env` 수정 후 반영
+
+홈서버에서 실행 중인 이미지 태그를 사용해 컨테이너를 갱신합니다.
+
 ```bash
-ssh home-server "cd /srv/users/hyojin/mealwiki && docker compose up -d"
+cd /srv/users/hyojin/mealwiki
+image=$(docker inspect --format '{{.Config.Image}}' hyojin-mealwiki) && \
+  IMAGE_TAG="${image##*:}" docker compose up -d --no-build --pull never mealwiki
 ```
 
 ### Google OAuth 2.0 등록 값
@@ -143,21 +132,17 @@ ssh home-server "cd /srv/users/hyojin/mealwiki && docker compose up -d"
 
 수동 딥링크는 `pb_url`, `nb_url` 또는 업소용 `url`에 검수된 `https://link.coupang.com/...`을 입력하세요. API 결과가 없어도 유효한 링크와 수수료 고지는 표시하지만 확인하지 않은 가격은 표시하지 않습니다. 중량을 검증할 수 없으면 100g 단가를 계산하지 않습니다. API 대상에서 빼려면 `track_via_api: false`로 설정합니다. 이미지가 없으면 로컬 카테고리 아이콘을 표시합니다.
 
-기존 계산기의 `config/affiliates.json`은 별개입니다. 배포 시 두 파일 모두 기존 운영본이 보존됩니다. 이전 버전의 방향 C 설정이 있는 서버는 자동 덮어쓰기되지 않으므로 운영자가 백업 후 승인된 v2 슬롯으로 이관해야 합니다. 키와 비밀값은 저장소에 넣지 마세요.
+`config/affiliates.json`과 상품 대조·업소용·레시피의 `config/direction_c_affiliates.json`은 각각 서버의 운영본을 컨테이너에 읽기 전용으로 연결합니다. 배포와 롤백은 기존 운영본을 보존합니다. 파일이 없는 경우 배포 소스에 있는 기본본을 복사합니다. 키와 비밀값은 서버 `.env`에서 관리합니다.
 
-기존 계산기 설정:
+주간 쿠팡 링크 갱신은 저장소의 `config/direction_c_affiliates.json` 변경분을 생성합니다. 운영에 반영하려면 서버 파일을 백업한 뒤, 승인된 변경 항목만 운영본에 적용하고 공개 페이지에서 상품 링크를 확인합니다.
 
-- 위치: `/srv/users/hyojin/mealwiki/config/affiliates.json`
-- **제자리 수정(`nano` 등)** 시 매 요청마다 다시 읽으므로 **재빌드/재시작 없이 즉시 반영**됩니다.
-- **새 파일로 교체(`scp`, `mv`)**한 경우 Docker 단일 파일 바인드 마운트 특성상 아래 명령으로 1회 재시작하세요:
+- 두 제휴 설정 파일 모두 **제자리 수정**하면 서비스에서 파일을 다시 읽을 때 반영됩니다.
+- 두 파일 중 하나를 **새 파일로 교체**했다면, 홈서버에서 현재 이미지 태그를 지정해 컨테이너를 다시 생성합니다.
   ```bash
-  ssh home-server "cd /srv/users/hyojin/mealwiki && docker compose restart"
+  cd /srv/users/hyojin/mealwiki
+  image=$(docker inspect --format '{{.Config.Image}}' hyojin-mealwiki) && \
+    IMAGE_TAG="${image##*:}" docker compose up -d --no-build --pull never --force-recreate mealwiki
   ```
-- 교체 항목:
-  - `price_updated_at`: 가격 기준일 갱신
-  - `products.<key>.url` / `fallback_url`: 식재료 팩(`pkg-*`) 및 밀키트(`mk-*`) 단축 링크
-  - `kitchen_essentials[]`: 밀프랩 주방 필수템 교차 추천 링크
-  - `coupang_banner.enabled`: `true` 설정 시 하단 다이내믹 캐러셀 배너 활성화
 
 ---
 

@@ -1,4 +1,4 @@
-import { ArrowLeft, Download, ExternalLink, ShoppingCart } from "lucide-react";
+import { ArrowLeft, ExternalLink, ShoppingCart } from "lucide-react";
 import type { SharedPlanSnapshot } from "../types";
 import { trackAffiliateClick } from "../api";
 import { formatGrams, formatKrw, savingsMetaphor } from "../utils/format";
@@ -6,32 +6,19 @@ import { formatGrams, formatKrw, savingsMetaphor } from "../utils/format";
 interface SharedPlanViewProps {
   snapshot: SharedPlanSnapshot;
   disclosure: string;
-  onImportToCalculator: (snapshot: SharedPlanSnapshot) => void;
-  onGoHome: () => void;
 }
 
 export function SharedPlanView({
   snapshot,
   disclosure,
-  onImportToCalculator,
-  onGoHome,
 }: SharedPlanViewProps) {
   const calc = snapshot.calculation;
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <button type="button" onClick={onGoHome} className="mw-btn-soft">
-          <ArrowLeft className="h-4 w-4" /> 내 계산기로 돌아가기
-        </button>
-        <button
-          type="button"
-          onClick={() => onImportToCalculator(snapshot)}
-          className="mw-btn-primary"
-        >
-          <Download className="h-4 w-4" /> 이 식단 그대로 내 계산기에 불러오기
-        </button>
-      </div>
+      <a href="/" className="mw-btn-soft">
+        <ArrowLeft className="h-4 w-4" /> 밀위키 홈으로
+      </a>
 
       <section className="rounded-3xl bg-[#191F28] p-6 text-white sm:p-8">
         <span className="inline-block rounded-full bg-emerald-500/20 px-3 py-1 text-xs font-bold text-emerald-200">
